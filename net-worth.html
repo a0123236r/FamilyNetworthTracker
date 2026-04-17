@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Net Worth Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; }
+
+    nav { background: #1e3a5f; color: white; padding: 0 24px; display: flex; align-items: center; gap: 32px; }
+    .nav-brand { font-size: 17px; font-weight: 700; padding: 16px 0; white-space: nowrap; }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab { padding: 18px 16px; cursor: pointer; border-bottom: 3px solid transparent; font-size: 14px; color: rgba(255,255,255,0.65); transition: all 0.2s; user-select: none; }
+    .nav-tab:hover { color: white; }
+    .nav-tab.active { color: white; border-bottom-color: #63b3ed; }
+
+    main { max-width: 1100px; margin: 32px auto; padding: 0 24px; }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card-label { font-size: 12px; color: #718096; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+    .card-value { font-size: 28px; font-weight: 700; }
+    .card-value.green { color: #276749; }
+    .card-value.red { color: #c53030; }
+    .card-value.blue { color: #1e3a5f; }
+
+    .charts-row { display: grid; grid-template-columns: 5fr 8fr; gap: 16px; margin-bottom: 24px; }
+    .chart-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .chart-title { font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; }
+
+    .section { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .section-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .section-sub { font-size: 12px; color: #a0aec0; font-weight: 400; margin-left: 4px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-cpf { background: #ebf8ff; color: #2b6cb0; }
+    .badge-bank { background: #f0fff4; color: #276749; }
+    .badge-property { background: #fffaf0; color: #c05621; }
+    .badge-investments { background: #faf5ff; color: #6b46c1; }
+    .badge-insurance { background: #fff0f6; color: #b83280; }
+    .badge-car { background: #fffff0; color: #975a16; }
+    .badge-liability { background: #fff5f5; color: #c53030; }
+
+    .item-list { display: flex; flex-direction: column; gap: 8px; }
+    .item { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; background: #f7fafc; border-radius: 8px; }
+    .item-info { display: flex; flex-direction: column; gap: 2px; }
+    .item-name { font-size: 14px; font-weight: 500; }
+    .item-sub { font-size: 12px; color: #a0aec0; }
+    .item-right { display: flex; align-items: center; gap: 12px; }
+    .item-amount { font-size: 15px; font-weight: 600; color: #276749; }
+    .item-amount.red { color: #c53030; }
+    .item-actions { display: flex; gap: 2px; }
+    .btn-icon { background: none; border: none; cursor: pointer; padding: 4px 6px; border-radius: 6px; color: #cbd5e0; font-size: 14px; transition: all 0.15s; }
+    .btn-icon:hover { color: #4a5568; background: #edf2f7; }
+
+    .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: #1e3a5f; color: white; }
+    .btn-primary:hover { background: #2a4e80; }
+    .btn-sm { padding: 6px 12px; }
+    .btn-outline { background: white; color: #4a5568; border: 1.5px solid #e2e8f0; }
+    .btn-outline:hover { border-color: #a0aec0; }
+    .btn-success { background: #276749; color: white; }
+    .btn-success:hover { background: #2f855a; }
+
+    .empty { text-align: center; padding: 28px; color: #a0aec0; font-size: 13px; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .snapshot-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+    .snapshot-header h3 { font-size: 15px; font-weight: 600; }
+    .snapshot-header p { font-size: 13px; color: #718096; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th { text-align: left; padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #a0aec0; border-bottom: 2px solid #f0f4f8; }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid #f7fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f7fafc; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .modal { background: white; border-radius: 16px; padding: 32px; width: 420px; max-width: 94vw; box-shadow: 0 24px 64px rgba(0,0,0,0.18); }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 22px; }
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .form-input { width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 14px; font-family: inherit; color: #1a202c; transition: border-color 0.2s; }
+    .form-input:focus { outline: none; border-color: #63b3ed; box-shadow: 0 0 0 3px rgba(99,179,237,0.15); }
+    .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
+
+    .section-row { display: flex; align-items: center; gap: 12px; }
+
+    .nav-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .btn-nav { padding: 7px 13px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1.5px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); transition: all 0.2s; white-space: nowrap; }
+    .btn-nav:hover { background: rgba(255,255,255,0.18); color: white; border-color: rgba(255,255,255,0.4); }
+
+    @media (max-width: 700px) {
+      .cards { grid-template-columns: 1fr; }
+      .charts-row { grid-template-columns: 1fr; }
+      nav { gap: 12px; }
+      .nav-tab { padding: 16px 10px; font-size: 13px; }
+      .nav-actions { gap: 4px; }
+      .btn-nav { padding: 6px 9px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">&#127968; Family Net Worth</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-tab="dashboard">Dashboard</div>
+    <div class="nav-tab" data-tab="assets">Assets</div>
+    <div class="nav-tab" data-tab="liabilities">Liabilities</div>
+    <div class="nav-tab" data-tab="history">History</div>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-nav" onclick="exportData()">&#8659; Export</button>
+    <button class="btn-nav" onclick="document.getElementById('import-file').click()">&#8657; Import</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">Total Assets</div>
+        <div class="card-value green" id="dash-assets">S$0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Total Liabilities</div>
+        <div class="card-value red" id="dash-liabilities">S$0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Net Worth</div>
+        <div class="card-value blue" id="dash-networth">S$0</div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Asset Breakdown</div>
+        <canvas id="donut-chart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Net Worth Over Time</div>
+        <canvas id="line-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSETS -->
+  <div id="tab-assets" class="tab-content">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127970; CPF <span class="badge badge-cpf">CPF</span> <span class="section-sub" id="cpf-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('cpf')">+ Add</button>
+      </div>
+      <div class="item-list" id="cpf-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127981; Bank Accounts <span class="badge badge-bank">Cash</span> <span class="section-sub" id="bank-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('bank')">+ Add</button>
+      </div>
+      <div class="item-list" id="bank-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127968; Property <span class="badge badge-property">Property</span> <span class="section-sub" id="property-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('property')">+ Add</button>
+      </div>
+      <div class="item-list" id="property-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#128200; Investments <span class="badge badge-investments">Invest</span> <span class="section-sub" id="investments-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('investments')">+ Add</button>
+      </div>
+      <div class="item-list" id="investments-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127861; Insurance <span class="badge badge-insurance">Insurance</span> <span class="section-sub" id="insurance-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('insurance')">+ Add</button>
+      </div>
+      <div class="item-list" id="insurance-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#128663; Car <span class="badge badge-car">Car</span> <span class="section-sub" id="car-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('car')">+ Add</button>
+      </div>
+      <div class="item-list" id="car-list"></div>
+    </div>
+  </div>
+
+  <!-- LIABILITIES -->
+  <div id="tab-liabilities" class="tab-content">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#128179; Debts &amp; Liabilities <span class="section-sub" id="liabilities-total-display"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('liability')">+ Add</button>
+      </div>
+      <div class="item-list" id="liabilities-list"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="tab-content">
+    <div class="section">
+      <div class="snapshot-header">
+        <div>
+          <h3>Snapshots</h3>
+          <p>Save your current net worth periodically to track progress over time.</p>
+        </div>
+        <button class="btn btn-success" onclick="saveSnapshot()">&#128247; Save Snapshot</button>
+      </div>
+      <div id="snapshots-container"></div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div id="modal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Item</div>
+    <div id="modal-form"></div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+let data = {
+  assets: { cpf: [], bank: [], property: [], investments: [], insurance: [], car: [] },
+  liabilities: [],
+  snapshots: []
+};
+
+let modalType = null;
+let editingId = null;
+let donutChart = null;
+let lineChart = null;
+
+function loadData() {
+  try {
+    const s = localStorage.getItem('sg-family-net-worth');
+    if (s) {
+      data = JSON.parse(s);
+      // Ensure all asset categories exist (handles older saved data missing new keys)
+      ['cpf','bank','property','investments','insurance','car'].forEach(k => {
+        data.assets[k] = data.assets[k] || [];
+      });
+      data.liabilities = data.liabilities || [];
+      data.snapshots = data.snapshots || [];
+    }
+  } catch (e) {}
+}
+
+function saveData() {
+  localStorage.setItem('sg-family-net-worth', JSON.stringify(data));
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function fmt(n) {
+  const abs = Math.abs(n);
+  return (n < 0 ? '-' : '') + 'S$' + abs.toLocaleString('en-SG', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function totalAssets() {
+  return ['cpf','bank','property','investments','insurance','car']
+    .reduce((s, k) => s + data.assets[k].reduce((a, x) => a + (x.amount || 0), 0), 0);
+}
+function totalLiabilities() {
+  return data.liabilities.reduce((s, x) => s + (x.amount || 0), 0);
+}
+function catTotal(cat) {
+  if (cat === 'liability') return totalLiabilities();
+  return (data.assets[cat] || []).reduce((s, x) => s + (x.amount || 0), 0);
+}
+
+// ============================================================
+// TABS
+// ============================================================
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'dashboard') renderDashboard();
+    if (tab.dataset.tab === 'assets') renderAssets();
+    if (tab.dataset.tab === 'liabilities') renderLiabilities();
+    if (tab.dataset.tab === 'history') renderHistory();
+  });
+});
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const assets = totalAssets();
+  const liab = totalLiabilities();
+  const nw = assets - liab;
+
+  document.getElementById('dash-assets').textContent = fmt(assets);
+  document.getElementById('dash-liabilities').textContent = fmt(liab);
+  const nwEl = document.getElementById('dash-networth');
+  nwEl.textContent = fmt(nw);
+  nwEl.className = 'card-value ' + (nw >= 0 ? 'blue' : 'red');
+
+  renderDonut(assets, liab);
+  renderLine();
+}
+
+function renderDonut(assets, liab) {
+  const ctx = document.getElementById('donut-chart').getContext('2d');
+  if (donutChart) { donutChart.destroy(); donutChart = null; }
+
+  const cpf = catTotal('cpf');
+  const bank = catTotal('bank');
+  const prop = catTotal('property');
+  const inv = catTotal('investments');
+  const labels = [], values = [], colors = [];
+
+  const ins = catTotal('insurance');
+  const car = catTotal('car');
+
+  if (cpf > 0)  { labels.push('CPF'); values.push(cpf); colors.push('#3182ce'); }
+  if (bank > 0) { labels.push('Bank'); values.push(bank); colors.push('#38a169'); }
+  if (prop > 0) { labels.push('Property'); values.push(prop); colors.push('#dd6b20'); }
+  if (inv > 0)  { labels.push('Investments'); values.push(inv); colors.push('#805ad5'); }
+  if (ins > 0)  { labels.push('Insurance'); values.push(ins); colors.push('#d53f8c'); }
+  if (car > 0)  { labels.push('Car'); values.push(car); colors.push('#b7791f'); }
+
+  if (values.length === 0) { labels.push('No data'); values.push(1); colors.push('#e2e8f0'); }
+
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 14, boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => {
+          const total = c.dataset.data.reduce((a, b) => a + b, 0);
+          const pct = total > 0 ? ((c.raw / total) * 100).toFixed(1) : 0;
+          return ` ${c.label}: ${fmt(c.raw)} (${pct}%)`;
+        }}}
+      }
+    }
+  });
+}
+
+function renderLine() {
+  const ctx = document.getElementById('line-chart').getContext('2d');
+  if (lineChart) { lineChart.destroy(); lineChart = null; }
+
+  const snaps = [...data.snapshots].sort((a,b) => a.date.localeCompare(b.date));
+  const today = new Date().toISOString().slice(0, 10);
+  const currentNW = totalAssets() - totalLiabilities();
+  if (!snaps.length || snaps[snaps.length - 1].date !== today) {
+    snaps.push({ date: today, netWorth: currentNW });
+  }
+
+  const labels = snaps.map(s => {
+    const d = new Date(s.date + 'T00:00:00');
+    return d.toLocaleDateString('en-SG', { month: 'short', year: '2-digit' });
+  });
+  const values = snaps.map(s => s.netWorth);
+
+  lineChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Net Worth',
+        data: values,
+        borderColor: '#1e3a5f',
+        backgroundColor: 'rgba(30,58,95,0.07)',
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: '#1e3a5f',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ` Net Worth: ${fmt(c.raw)}` } }
+      },
+      scales: {
+        y: {
+          ticks: {
+            callback: v => 'S$' + (Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + 'k' : v),
+            font: { size: 11 }
+          },
+          grid: { color: '#f0f4f8' }
+        },
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ============================================================
+// ASSETS
+// ============================================================
+function renderAssets() {
+  renderSection('cpf', 'cpf-list', 'cpf-total');
+  renderSection('bank', 'bank-list', 'bank-total');
+  renderSection('property', 'property-list', 'property-total');
+  renderSection('investments', 'investments-list', 'investments-total');
+  renderSection('insurance', 'insurance-list', 'insurance-total');
+  renderSection('car', 'car-list', 'car-total');
+}
+
+function renderSection(cat, listId, totalId) {
+  const items = cat === 'liability' ? data.liabilities : data.assets[cat];
+  const total = catTotal(cat);
+  document.getElementById(totalId).textContent = total > 0 ? fmt(total) : '';
+  const el = document.getElementById(listId);
+  if (!items.length) {
+    el.innerHTML = '<div class="empty">No items yet.</div>';
+    return;
+  }
+  el.innerHTML = items.map(item => `
+    <div class="item">
+      <div class="item-info">
+        <div class="item-name">${esc(item.name)}</div>
+        ${item.sub ? `<div class="item-sub">${esc(item.sub)}</div>` : ''}
+      </div>
+      <div class="item-right">
+        <div class="item-amount ${cat === 'liability' ? 'red' : ''}">${fmt(item.amount)}</div>
+        <div class="item-actions">
+          <button class="btn-icon" title="Edit" onclick="openModal('${cat}','${item.id}')">&#9998;</button>
+          <button class="btn-icon" title="Delete" onclick="deleteItem('${cat}','${item.id}')">&#128465;</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// LIABILITIES
+// ============================================================
+function renderLiabilities() {
+  const total = totalLiabilities();
+  document.getElementById('liabilities-total-display').textContent = total > 0 ? fmt(total) : '';
+  renderSection('liability', 'liabilities-list', 'liabilities-total-display');
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function renderHistory() {
+  const el = document.getElementById('snapshots-container');
+  if (!data.snapshots.length) {
+    el.innerHTML = '<div class="empty">No snapshots saved yet. Click "Save Snapshot" to record today\'s net worth.</div>';
+    return;
+  }
+  const sorted = [...data.snapshots].sort((a,b) => b.date.localeCompare(a.date));
+  const rows = sorted.map((s, i) => {
+    const nw = s.netWorth;
+    // Calculate change vs previous (chronologically)
+    const prevIdx = sorted.length - 1 - i - 1;
+    const prev = sorted[prevIdx + 1]; // next in sorted (older)
+    let changeCell = '<td>—</td>';
+    if (prev) {
+      const delta = nw - prev.netWorth;
+      const sign = delta >= 0 ? '+' : '';
+      changeCell = `<td style="color:${delta >= 0 ? '#276749' : '#c53030'};font-weight:600">${sign}${fmt(delta)}</td>`;
+    }
+    return `
+      <tr>
+        <td>${new Date(s.date + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+        <td style="color:#276749">${fmt(s.assets)}</td>
+        <td style="color:#c53030">${fmt(s.liabilities)}</td>
+        <td style="color:${nw >= 0 ? '#276749' : '#c53030'};font-weight:700">${fmt(nw)}</td>
+        ${changeCell}
+        <td><button class="btn-icon" title="Delete" onclick="deleteSnapshot('${s.id}')">&#128465;</button></td>
+      </tr>
+    `;
+  }).join('');
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Assets</th><th>Liabilities</th><th>Net Worth</th><th>Change</th><th></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function saveSnapshot() {
+  const today = new Date().toISOString().slice(0, 10);
+  const existing = data.snapshots.find(s => s.date === today);
+  const snapshot = {
+    id: existing ? existing.id : uid(),
+    date: today,
+    assets: totalAssets(),
+    liabilities: totalLiabilities(),
+    netWorth: totalAssets() - totalLiabilities()
+  };
+  if (existing) {
+    if (!confirm('A snapshot for today already exists. Overwrite it?')) return;
+    Object.assign(existing, snapshot);
+  } else {
+    data.snapshots.push(snapshot);
+  }
+  saveData();
+  renderHistory();
+  renderLine();
+}
+
+function deleteSnapshot(id) {
+  if (!confirm('Delete this snapshot?')) return;
+  data.snapshots = data.snapshots.filter(s => s.id !== id);
+  saveData();
+  renderHistory();
+  renderLine();
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+const FORMS = {
+  cpf: {
+    title: 'CPF Account',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', placeholder: 'e.g. Dad, Mum, John' },
+      { id: 'amount', label: 'Balance (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: `${f.member} — CPF`, sub: f.member,
+      member: f.member, amount: parseFloat(f.amount) || 0
+    })
+  },
+  bank: {
+    title: 'Bank Account',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', placeholder: 'e.g. Dad, Mum, Joint' },
+      { id: 'bank', label: 'Bank Name', type: 'text', placeholder: 'e.g. DBS, OCBC, UOB' },
+      { id: 'amount', label: 'Balance (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.bank, sub: f.member,
+      member: f.member, bank: f.bank, amount: parseFloat(f.amount) || 0
+    })
+  },
+  property: {
+    title: 'Property',
+    fields: [
+      { id: 'name', label: 'Property Description', type: 'text', placeholder: 'e.g. HDB 4-Room Tampines, Condo Jurong' },
+      { id: 'amount', label: 'Estimated Market Value (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: 'Property', amount: parseFloat(f.amount) || 0
+    })
+  },
+  investments: {
+    title: 'Investment',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', placeholder: 'e.g. Dad, Mum' },
+      { id: 'itype', label: 'Type', type: 'select', options: ['Stocks','ETF','REIT','SRS','Bonds','Unit Trust','Crypto','Other'] },
+      { id: 'name', label: 'Name / Description', type: 'text', placeholder: 'e.g. SPDR STI ETF, NVIDIA, SRS Account' },
+      { id: 'amount', label: 'Current Value (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: `${f.member} · ${f.itype}`,
+      member: f.member, itype: f.itype, amount: parseFloat(f.amount) || 0
+    })
+  },
+  insurance: {
+    title: 'Insurance Policy',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', placeholder: 'e.g. Dad, Mum, John' },
+      { id: 'name', label: 'Policy Name', type: 'text', placeholder: 'e.g. AIA Life, Prudential PRUlink' },
+      { id: 'itype', label: 'Type', type: 'select', options: ['Life','Health','Endowment','Investment-linked','Other'] },
+      { id: 'amount', label: 'Cash / Surrender Value (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: `${f.member} · ${f.itype}`,
+      member: f.member, itype: f.itype, amount: parseFloat(f.amount) || 0
+    })
+  },
+  car: {
+    title: 'Car',
+    fields: [
+      { id: 'name', label: 'Description', type: 'text', placeholder: 'e.g. Toyota Corolla, Honda Civic' },
+      { id: 'amount', label: 'Estimated Market Value (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: 'Car', amount: parseFloat(f.amount) || 0
+    })
+  },
+  liability: {
+    title: 'Liability / Debt',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', placeholder: 'e.g. HDB Mortgage, Car Loan' },
+      { id: 'ltype', label: 'Type', type: 'select', options: ['Mortgage','Car Loan','Credit Card','Personal Loan','Student Loan','Other'] },
+      { id: 'amount', label: 'Outstanding Amount (S$)', type: 'number', placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: f.ltype, ltype: f.ltype, amount: parseFloat(f.amount) || 0
+    })
+  }
+};
+
+function openModal(type, id = null) {
+  modalType = type;
+  editingId = id;
+  const cfg = FORMS[type];
+  document.getElementById('modal-title').textContent = (id ? 'Edit ' : 'Add ') + cfg.title;
+
+  let existing = null;
+  if (id) {
+    const list = type === 'liability' ? data.liabilities : data.assets[type];
+    existing = list.find(x => x.id === id);
+  }
+
+  document.getElementById('modal-form').innerHTML = cfg.fields.map(f => {
+    const val = existing ? (existing[f.id] ?? '') : '';
+    if (f.type === 'select') {
+      const opts = f.options.map(o => `<option value="${o}"${val===o?' selected':''}>${o}</option>`).join('');
+      return `<div class="form-group">
+        <label class="form-label">${f.label}</label>
+        <select class="form-input" id="field-${f.id}">${opts}</select>
+      </div>`;
+    }
+    return `<div class="form-group">
+      <label class="form-label">${f.label}</label>
+      <input class="form-input" type="${f.type}" id="field-${f.id}" placeholder="${esc(f.placeholder||'')}" value="${esc(String(val))}"${f.type==='number'?' min="0" step="100"':''}>
+    </div>`;
+  }).join('');
+
+  document.getElementById('modal').style.display = 'flex';
+  setTimeout(() => {
+    const first = document.querySelector('#modal-form input, #modal-form select');
+    if (first) first.focus();
+  }, 40);
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  modalType = null; editingId = null;
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && document.getElementById('modal').style.display === 'flex') {
+    const active = document.activeElement;
+    if (active && active.tagName !== 'BUTTON') submitModal();
+  }
+});
+
+function submitModal() {
+  const cfg = FORMS[modalType];
+  const fields = {};
+  for (const f of cfg.fields) {
+    const el = document.getElementById('field-' + f.id);
+    fields[f.id] = el ? el.value.trim() : '';
+  }
+  if (!fields.amount || isNaN(parseFloat(fields.amount))) {
+    document.getElementById('field-amount').focus();
+    document.getElementById('field-amount').style.borderColor = '#fc8181';
+    return;
+  }
+
+  const item = cfg.build(fields, editingId || uid());
+  const list = modalType === 'liability' ? data.liabilities : data.assets[modalType];
+
+  if (editingId) {
+    const idx = list.findIndex(x => x.id === editingId);
+    if (idx >= 0) list[idx] = item;
+  } else {
+    list.push(item);
+  }
+
+  saveData();
+  closeModal();
+  renderAll();
+}
+
+function deleteItem(type, id) {
+  if (!confirm('Delete this item?')) return;
+  if (type === 'liability') {
+    data.liabilities = data.liabilities.filter(x => x.id !== id);
+  } else {
+    data.assets[type] = data.assets[type].filter(x => x.id !== id);
+  }
+  saveData();
+  renderAll();
+}
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+function exportData() {
+  const filename = 'net-worth-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.assets || !parsed.liabilities || !parsed.snapshots) {
+        alert('Invalid backup file. Please select a file exported from this app.');
+        return;
+      }
+      if (!confirm('This will replace all your current data with the backup. Continue?')) return;
+      data = parsed;
+      saveData();
+      renderAll();
+      alert('Data imported successfully.');
+    } catch {
+      alert('Could not read the file. Make sure it is a valid JSON backup.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = ''; // reset so same file can be re-imported
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function renderAll() {
+  renderDashboard();
+  renderAssets();
+  renderLiabilities();
+  renderHistory();
+}
+
+loadData();
+renderAll();
+</script>
+</body>
+</html>
